@@ -2,33 +2,54 @@
 title: "Getting started with latter"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{get-started}
+  %\VignetteIndexEntry{Getting started with latter}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
 
 ```{r, include = FALSE}
+# The code only runs if torch can be used and the data is available
+can_run <- torch::torch_is_installed() &&
+  requireNamespace("palmerpenguins", quietly = TRUE) &&
+  requireNamespace("parsnip", quietly = TRUE) &&
+  requireNamespace("workflows", quietly = TRUE) &&
+  requireNamespace("nnet", quietly = TRUE)
+
 knitr::opts_chunk$set(
   collapse = TRUE,
-  comment = "#>"
+  comment = "#>",
+  eval = can_run
 )
+```
+
+```{r, echo = FALSE, results = "asis", eval = !can_run}
+cat("> **Note:** the code of this vignette was not run when it was built, because",
+    "LibTorch or some suggested packages were not available.",
+    "Install LibTorch with `torch::install_torch()` to run it.\n")
 ```
 
 
 
 
+## Setup
 
+```{r setup, message = FALSE}
+library(latter)
+library(recipes)
+```
 
 ## Introduction
 
+
+
 `latter` learns representations of tabular data without labels. A neural network
-(the encoder) is trained to solve a self-supervised task, this is, a task whose
+(the encoder) is trained to solve a self-supervised task, that is, a task whose
 targets come from the data itself. Each methodology uses its own self-supervised
 task. After training, the encoder turns every row into a vector, the 
 *latent representation*, that can be used as the input of other supervised 
 models.
 
-The self-supervised approach is specially useful when there are many unlabeled
+The self-supervised approach is especially useful when there are many unlabeled
 rows and only a few labeled ones. The encoder is able to learn from all of them,
 both labeled and unlabeled samples, while the supervised models only use the 
 labeled ones.
@@ -42,24 +63,264 @@ The package currently implements four methods:
 | `binning()` | For every column, it predicts the bin (quantile interval) that contains its original value (Lee et al., 2024). | Numerical and categorical |
 | `subtab()` | Split the columns into overlapping subsets (*views*) and reconstruct the whole row from each view (Ucar et al., 2021). | Numerical only |
 
-Explicar para qué sirve latter, métodos que implementa y workflow general (train, predict, step)
+The workflow has two steps. First, **train** an extractor with `fit_extractor()`.
+Then, **apply** it to new data with `predict()`. The step `step_extract_latent()`
+does both inside a `recipes` pipeline,. so that the representations can be used
+with any `tidymodels` model.
 
 
 ## Data
 
-Explicar qué datos usamos en la viñeta (penguins dataset)
+In this example, we use the `penguins` dataset of the `palmerpenguins` package.
+It measures 344 penguins of three different species. The column `year` is not a 
+characteristic of the penguin, so we remove it. `species` is the variable that we
+want to predict.
 
-Es un dataset fácil, hacer incapié en que la viñeta muestra como usar el modelo, no cómo mejora SSL
+```{r data}
+penguins <- as.data.frame(palmerpenguins::penguins)
+penguins$year <- NULL
+
+str(penguins)
+```
+
+We use 80% of the rows as training data and 20% for testing.
+
+```{r split}
+set.seed(123)
+train_rows <- sample(nrow(penguins), size = round(0.8 * nrow(penguins)))
+
+penguins_train <- penguins[train_rows, ]
+penguins_test <- penguins[-train_rows, ]
+```
+
+This is an easy, small dataset in which almost any model classifies the species
+correctly. This vignette shows how to use the package, not how much the 
+representations can improve the performance of a model.
 
 
 ## Choosing a method
 
-Decir que se puede crear con el constructor (scarf()) y que muestra hiperparámetros (y los comprueba, poner ejemplo incorrecto?)
-Ayuda ?scarf
+Each method is an object created with its constructor. The constructor sets the 
+hyperparameters, checks them and can print them.
 
-Se puede modificar hiperparámetros
+```{r method}
+scarf()
+```
+
+The default values of each constructor follow the original papers. However, they
+can be modified by setting the new values in the constructor.
+
+```{r method-custom}
+my_scarf <- scarf(corruption_rate = 0.4, encoder_hidden_dim = 16)
+my_scarf
+```
+
+The name of a method, such as `"scarf"` or `"vime"` is also accepted in
+`fit_extractor()`. By doing this, the method is set with its default
+hyperparameters.
 
 
-# Training an extractor and getting representations
+## Training an extractor and getting representations
+`fit_extractor()` is the method used to train the encoder. Columns that must not
+be used, such as the target, must be listed in the `exclude_columns` argument.
+
+The data cannot have missing values in the columns that are used. `fit_extractor()`
+checks it before training.
+
+```{r missing, error = TRUE}
+fit_extractor(penguins_train, method = my_scarf, exclude_columns = "species")
+```
+
+So here we just remove the rows with missing values. The next section shows how
+we could impute them with `recipes`.
+
+```{r fit}
+train_complete <- na.omit(penguins_train)
+
+extractor <- fit_extractor(
+  train_complete,
+  method = my_scarf,
+  exclude_columns = "species",
+  epochs = 20,
+  seed = 1
+)
+
+extractor
+```
+
+By default, `preprocess = TRUE` in `fit_extractor()`. It normalizes the numerical
+columns and stores that preprocessing in the extractor, so it can be applied again
+to new data.
+
+The method `predict()` returns the latent representation, with one row per row 
+of the data and in the same order. Columns that the extractor does not use, 
+such as `species`, are ignored. The arguments can be visualized
+by using `?predict.latter_extractor`.
+
+```{r predict}
+test_complete <- na.omit(penguins_test)
+
+latent <- predict(extractor, test_complete)
+dim(latent)
+latent[1:3, 1:4]
+```
+
+The size of the latent representation depends on the selected method and its
+hyperparameters. Here it is `encoder_hidden_dim = 16`. With `vime()`, it has
+the size of the input of the encoder, as in the original implementation.
+
+The names of the new columns start with `prefix`, which is `"extracted_dim_"` 
+by default.
+
+```{r prefix}
+names(predict(extractor, test_complete[1:2, ], prefix = "scarf_"))[1:3]
+```
+
+
+## Saving and loading an extractor
+
+An extractor is a regular R object, so it can be saved with `saveRDS()`. The methods
+`save_extractor()` and `load_extractor()` do the same. They also check that the 
+file actually contains an extractor.
+
+```{r save}
+path <- tempfile(fileext = ".rds")
+save_extractor(extractor, path)
+
+extractor_loaded <- load_extractor(path)
+all.equal(predict(extractor, test_complete), predict(extractor_loaded, test_complete))
+```
+
+```{r save-cleanup, include = FALSE}
+unlink(path)
+```
+
+
+## Using latter with tidymodels
+
+The step `step_extract_latent()`, created to be used with the library `recipes`,
+trains the extractor in `prep()` and replaces the selected columns with their 
+representation in `bake()`. Unlike `fit_extractor()`, the step does not preprocess
+the data. For this reason, imputation and normalization should be previous
+steps of the recipe.
+
+```{r recipe}
+penguins_recipe <- recipe(species ~ ., data = penguins_train) |>
+  step_impute_median(all_numeric_predictors()) |>
+  step_impute_mode(all_nominal_predictors()) |>
+  step_normalize(all_numeric_predictors()) |>
+  step_extract_latent(
+    all_predictors(),
+    method = scarf(encoder_hidden_dim = 16),
+    epochs = 20,
+    seed = 1
+  )
+```
+
+The recipe and a model can be combined in a `workflow`. Here, we use a multinomial
+regression from `parsnip`.
+
+```{r workflow}
+penguins_workflow <- workflows::workflow() |>
+  workflows::add_recipe(penguins_recipe) |>
+  workflows::add_model(parsnip::multinom_reg())
+
+penguins_fit <- parsnip::fit(penguins_workflow, data = penguins_train)
+```
+
+The extractor is trained only with the training data. The test data is transformed 
+with it.
+
+```{r evaluate}
+predictions <- predict(penguins_fit, new_data = penguins_test)
+
+mean(predictions$.pred_class == penguins_test$species)
+```
+
+
+
+## SubTab
+
+The SubTab method only accepts numerical columns, so categorical variables must
+be one-hot encoded before training with, for instance, `step_dummy(one_hot=TRUE)`.
+Put it **after** `step_normalize()`, so the dummy columns keep their 0/1 values.
+
+
+```{r subtab}
+subtab_recipe <- recipe(species ~ ., data = penguins_train) |>
+  step_impute_median(all_numeric_predictors()) |>
+  step_impute_mode(all_nominal_predictors()) |>
+  step_normalize(all_numeric_predictors()) |>
+  step_dummy(all_nominal_predictors(), one_hot = TRUE) |>
+  step_extract_latent(
+    all_predictors(),
+    method = subtab(n_views = 3, hidden_dims = c(16, 16)),
+    epochs = 20,
+    seed = 1,
+    prefix = "subtab_"
+  )
+
+subtab_baked <- bake(prep(subtab_recipe), new_data = penguins_test)
+dim(subtab_baked)
+```
+
+After the one-hot encoding, there are 9 columns (4 numerical, 3 for `island`
+and 2 for `sex`), so the 3 views have the same width. If the number of columns
+cannot be divided evenly among the views, the last columns are not used by
+any view, following the original implementation. In this case, `latter` gives 
+a warning with their names.
+
+
+## Practical notes
+
+- **Reproducibility.** With the same `seed` (see `fit_extractor()`) and on the
+same device, `fit_extractor()` and `step_extract_latent()` give the same extractor.
+- **GPU.** By default (`device = "auto"` in `fit_extractor()`), the network is trained
+on a CUDA GPU if there is one, and on the CPU otherwise. It can be also chosen
+with `device = "CPU"` or `device = "cuda"` both when training and in `predict()`.
+```{r device, eval = FALSE}
+  extractor <- fit_extractor(train_complete, exclude_columns = "species", device = "cuda")
+  latent <- predict(extractor, test_complete, device = "cpu")
+```
+
+## References
+
+- **SCARF:** Bahri, D., Jiang, H., Tay, Y. and Metzler, D. (2022). SCARF: Self-supervised
+contrastive learning using random feature corruption. International
+Conference on Learning Representations (ICLR). <https://arxiv.org/abs/2106.15147>
+
+- **VIME:** Yoon, J., Zhang, Y., Jordon, J. and van der Schaar, M. (2020). VIME: Extending
+the success of self- and semi-supervised learning to tabular domain.
+Advances in Neural Information Processing Systems (NeurIPS).
+
+- **Binning:** Lee, K., Sim, Y.S., Cho, H.S., Eo, M., Yoon, S., Yoon, S. and Lim, W. (2024).
+Binning as a pretext task: Improving self-supervised learning in tabular
+domains. International Conference on Machine Learning (ICML).
+<https://arxiv.org/abs/2405.07414>
+
+- **SubTab:** Ucar, T., Hajiramezanali, E. and Edwards, L. (2021). SubTab: Subsetting features
+of tabular data for self-supervised representation learning. Advances in
+Neural Information Processing Systems (NeurIPS).
+<https://arxiv.org/abs/2110.04361>
+
+
+  
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 

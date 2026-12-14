@@ -43,7 +43,11 @@ Imports:
 Config/roxygen2/version: 8.0.0
 Suggests: 
     knitr,
+    nnet,
+    palmerpenguins,
+    parsnip,
     rmarkdown,
+    workflows,
     testthat (>= 3.0.0)
 Config/testthat/edition: 3
 VignetteBuilder: knitr

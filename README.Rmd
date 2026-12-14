@@ -1,0 +1,134 @@
+---
+output:
+  github_document:
+    html_preview: false
+---
+
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>"
+)
+```
+
+# latter
+
+`latter` learns representations of tabular data without labels. It
+trains a neural network, the encoder on a self-supervised task, and
+then uses it to turn every row into a *latent representation*. 
+The representation can then be the input of any supervised model.
+This is especially useful when there are many unlabeled rows and only a
+few labeled ones.
+
+The package is built on [torch](https://torch.mlverse.org/) and
+[luz](https://mlverse.github.io/luz/), and fits into
+[tidymodels](https://www.tidymodels.org/) through a `recipes` step.
+
+It implements four methods:
+
+| Method | Self-supervised task | Reference |
+|---|---|---|
+| `scarf()` | Contrastive learning between a row and a corrupted copy | Bahri et al. (2022) |
+| `vime()` | Detect the corrupted values and reconstruct the original row | Yoon et al. (2020) |
+| `binning()` | Predict the quantile bin of the original value of every column | Lee et al. (2024) |
+| `subtab()` | Reconstruct the whole row from subsets of its columns | Ucar et al. (2021) |
+
+## Installation
+
+You can install the development version of `latter` from GitHub:
+
+```r
+# install.packages("pak")
+pak::pak("DaviddlR/latter")
+```
+
+`latter` needs LibTorch, which the `torch` package downloads the first time it
+is loaded. You can also install it explicitly:
+
+```r
+torch::install_torch()
+```
+
+## Quick example
+
+Train an extractor on the numerical and categorical columns of a data frame,
+excluding the target, and get the latent representation of new rows:
+
+```{r example}
+library(latter)
+
+penguins <- na.omit(palmerpenguins::penguins)
+penguins$year <- NULL
+
+set.seed(1)
+train_rows <- sample(nrow(penguins), 250)
+penguins_train <- penguins[train_rows, ]
+penguins_test <- penguins[-train_rows, ]
+
+extractor <- fit_extractor(
+  penguins_train,
+  method = scarf(encoder_hidden_dim = 16),
+  exclude_columns = "species",
+  epochs = 20,
+  seed = 1
+)
+extractor
+
+latent <- predict(extractor, penguins_test)
+latent[1:3, 1:4]
+```
+
+An extractor can also be trained inside a `recipes` pipeline with
+`step_extract_latent()`. It is trained in `prep()` and applied in
+`bake()`, where it replaces the predictors with their latent
+representation.
+
+```{r recipe, message = FALSE}
+library(recipes)
+
+rec <- recipe(species ~ ., data = penguins_train) |>
+  step_normalize(all_numeric_predictors()) |>
+  step_extract_latent(
+    all_predictors(),
+    method = binning(),
+    epochs = 20,
+    seed = 1
+  )
+
+rec_prepped <- prep(rec)
+bake(rec_prepped, new_data = penguins_test) |> dim()
+```
+
+Extractors can be saved with `save_extractor()` and loaded with
+`load_extractor()`. A prepared recipe can be saved with `saveRDS()`.
+
+## Learn more
+
+The vignette *Getting started with latter* covers the full workflow: choosing
+and configuring a method, missing values, saving extractors, a complete
+`tidymodels` workflow and the specifics of SubTab.
+
+```r
+vignette("get-started", package = "latter")
+```
+
+## References
+
+- **SCARF:** Bahri, D., Jiang, H., Tay, Y. and Metzler, D. (2022). SCARF: Self-supervised
+contrastive learning using random feature corruption. International
+Conference on Learning Representations (ICLR). <https://arxiv.org/abs/2106.15147>
+
+- **VIME:** Yoon, J., Zhang, Y., Jordon, J. and van der Schaar, M. (2020). VIME: Extending
+the success of self- and semi-supervised learning to tabular domain.
+Advances in Neural Information Processing Systems (NeurIPS).
+
+- **Binning:** Lee, K., Sim, Y.S., Cho, H.S., Eo, M., Yoon, S., Yoon, S. and Lim, W. (2024).
+Binning as a pretext task: Improving self-supervised learning in tabular
+domains. International Conference on Machine Learning (ICML).
+<https://arxiv.org/abs/2405.07414>
+
+- **SubTab:** Ucar, T., Hajiramezanali, E. and Edwards, L. (2021). SubTab: Subsetting features
+of tabular data for self-supervised representation learning. Advances in
+Neural Information Processing Systems (NeurIPS).
+<https://arxiv.org/abs/2110.04361>

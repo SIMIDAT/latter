@@ -76,13 +76,36 @@ extractor_encoder <- function(x) {
   # Select the proper encoder
   encoder <- switch(
     x$method$name,
-    scarf = scarf_encoder(num_cont = hp$num_cont, cat_dims = hp$cat_dims, hidden_dim = hp$hidden_dim,
-                          num_hidden = hp$num_hidden, dropout = hp$dropout),
-    vime = vime_encoder(num_cont = hp$num_cont, cat_dims = hp$cat_dims),
-    binning = binning_encoder(num_cont = hp$num_cont, cat_dims = hp$cat_dims, hidden_dim = hp$hidden_dim,
-                              num_hidden = hp$num_hidden),
-    subtab = subtab_encoder(num_cont = hp$num_cont, hidden_dims = hp$hidden_dims, shallow = hp$shallow,
-                            dropout = hp$dropout),
+
+    scarf = scarf_encoder(
+      num_cont = hp$num_cont,
+      cat_dims = hp$cat_dims,
+      hidden_dim = hp$hidden_dim,
+      num_hidden = hp$num_hidden,
+      dropout = hp$dropout
+    ),
+
+    vime = vime_encoder(
+      num_cont = hp$num_cont,
+      cat_dims = hp$cat_dims,
+      hidden_dim = hp$hidden_dim,
+      num_hidden = if (is.null(hp$num_hidden)) 1 else hp$num_hidden
+    ),
+
+    binning = binning_encoder(
+      num_cont = hp$num_cont,
+      cat_dims = hp$cat_dims,
+      hidden_dim = hp$hidden_dim,
+      num_hidden = hp$num_hidden
+    ),
+
+    subtab = subtab_encoder(
+      num_cont = hp$num_cont,
+      hidden_dims = hp$hidden_dims,
+      shallow = hp$shallow,
+      dropout = hp$dropout
+    ),
+
     stop("Unknown method '", x$method$name, "' in the extractor.", call. = FALSE)
   )
 

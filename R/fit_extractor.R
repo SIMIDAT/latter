@@ -8,8 +8,8 @@
 #' @param dataframe_train A \code{data.frame} used to train the model. The columns that are used cannot have missing (\code{NA}) or infinite values.
 #' @param method The self-supervised method. Either a method object, such as \code{scarf(corruption_rate = 0.4)}, or the name of a method (\code{"scarf"}, \code{"vime"}, \code{"binning"}, \code{"subtab"}. Default: \code{scarf()}
 #' @param exclude_columns A \code{character} vector of columns that the model must ignore (i.e. target or ID columns). They must be columns of \code{dataframe_train}. Default: \code{NULL}.
-#' @param epochs Number of training epochs. Default: \code{150}.
-#' @param batch_size Number of rows per batch. Default: \code{256}.
+#' @param epochs Number of training epochs. \code{NULL} (default) uses the default of the method: 128 for SCARF and Binning, 10 for VIME and 20 for SubTab.
+#' @param batch_size Number of rows per batch. \code{NULL} (default) uses the default of the method: 128 for SCARF and VIME, 256 for SubTab and, for Binning, a size that grows with the number of rows.
 #' @param validation Proportion of the rows, in [0, 1), held out to compute the validation loss. \code{0} uses every row for training. Default: \code{0}.
 #' @param preprocess If \code{TRUE}, numerical columns are normalized with 'recipes' (and, for SubTab, categorical columns are one-hot encoded). Default: \code{TRUE}.
 #' @param seed An integer to make the training reproducible. Default: \code{NULL}.
@@ -49,8 +49,8 @@
 fit_extractor <- function(dataframe_train,
                           method = scarf(),
                           exclude_columns = NULL,
-                          epochs = 150,
-                          batch_size = 256,
+                          epochs = NULL,
+                          batch_size = NULL,
                           validation = 0,
                           preprocess = TRUE,
                           seed = NULL,
@@ -59,6 +59,9 @@ fit_extractor <- function(dataframe_train,
   # Check arguments
   check_training_data(dataframe_train, exclude_columns)
   method <- as_latter_method(method)
+  defaults <- method_training_defaults(method, n_rows = nrow(dataframe_train))
+  if (is.null(epochs)) epochs <- defaults$epochs
+  if (is.null(batch_size)) batch_size <- defaults$batch_size
   epochs <- check_count(epochs, "epochs")
   batch_size <- check_count(batch_size, "batch_size")
   check_number(validation, "validation", min = 0, max = 1, max_inclusive = FALSE)

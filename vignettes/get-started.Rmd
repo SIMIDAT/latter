@@ -107,8 +107,10 @@ hyperparameters, checks them and can print them.
 scarf()
 ```
 
-The default values of each constructor follow the original papers. However, they
-can be modified by setting the new values in the constructor.
+The default values of each constructor follow the original paper or, when the paper does not
+give them, the official code. The values can be modified by setting them in the constructor.
+Each method also has its own default number of epochs and batch size, which `fit_extractor()` uses
+when `epochs` and `batch_size` are not given. A section of the help page of each constructor, *Differences from the original*, points where latter departs from the original implementation and why.
 
 ```{r method-custom}
 my_scarf <- scarf(corruption_rate = 0.4, encoder_hidden_dim = 16)

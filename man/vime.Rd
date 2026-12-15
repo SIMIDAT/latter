@@ -4,7 +4,13 @@
 \alias{vime}
 \title{VIME configuration}
 \usage{
-vime(corruption_rate = 0.3, alpha = 2, learning_rate = 0.001)
+vime(
+  corruption_rate = 0.3,
+  alpha = 2,
+  hidden_dim = NULL,
+  layers = 1,
+  learning_rate = 0.001
+)
 }
 \arguments{
 \item{corruption_rate}{Probability \eqn{p_m} of masking (corrupting) each
@@ -12,6 +18,14 @@ feature. Default: \code{0.3}.}
 
 \item{alpha}{Weight of the feature reconstruction loss relative to the mask
 estimation loss. Default: \code{2}.}
+
+\item{hidden_dim}{Width of the layers of the encoder, which is also the size
+of the representation. \code{NULL} (default) uses the width of the input of
+the encoder: the number of numerical columns plus the size of the
+embeddings of the categorical ones.}
+
+\item{layers}{Number of layers of the encoder (each one is a linear layer
+followed by ReLU). Default: \code{1}.}
 
 \item{learning_rate}{Learning rate. Default: \code{0.001}}
 }
@@ -21,7 +35,33 @@ An object of class \code{latter_vime}.
 \description{
 Hyperparameters of the self-supervised part of VIME (Yoon et al., 2020).
 }
+\details{
+The encoder is trained to estimate the mask of corrupted features and to
+reconstruct the original values. The defaults of \code{corruption_rate},
+\code{alpha}, the encoder and the optimizer (RMSprop) are those of the
+official code.
+}
+\section{Differences from the original}{
+
+
+\itemize{
+  \item The corruption is drawn again for every batch, with values taken from
+    a random row of the same batch. The official code corrupts the whole
+    training set once, before training.
+  \item Categorical features enter the encoder through learned embeddings.
+  \item The numerical features are not passed through a sigmoid in the
+    reconstruction, because latter standardizes them instead of scaling them
+    to [0, 1].
+}
+}
+
 \examples{
 vime()
 vime(corruption_rate = 0.5, alpha = 1)
+}
+\references{
+Yoon, J., Zhang, Y., Jordon, J. and van der Schaar, M. (2020).
+  VIME: Extending the success of self- and semi-supervised learning to
+  tabular domain. \emph{Advances in Neural Information Processing Systems},
+  33.
 }

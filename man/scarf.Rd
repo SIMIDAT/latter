@@ -20,7 +20,7 @@ scarf(
 replaced by values drawn from their empirical marginal distribution.
 Default: \code{0.6}.}
 
-\item{temperature}{Temperature of the NT-Xent contrastive loss. Default: \code{1}.}
+\item{temperature}{Temperature of the contrastive loss. Default: \code{1}.}
 
 \item{encoder_hidden_dim, encoder_layers}{Width and number of layers of the
 encoder. Default: \code{256} and \code{4}.}
@@ -39,7 +39,32 @@ An object of class \code{latter_scarf}.
 Hyperparameters of SCARF. Pass the result to the
 \code{method} argument of \code{fit_extractor()} or \code{step_extract_latent()}.
 }
+\details{
+The encoder \eqn{f} and the pretraining head \eqn{g} are ReLU networks
+(linear layers, ReLU and optional dropout). The loss is the InfoNCE of
+Algorithm 1 in Bahri et al. (2022)
+}
+\section{Differences from the original}{
+
+\itemize{
+  \item The corrupted values are taken from a random row of the same batch,
+    not from the whole training set. Each feature is corrupted
+    independently with probability \code{corruption_rate}, instead of
+    corrupting exactly \eqn{\lfloor c M \rfloor} features per row. The
+    paper reports that this variant performs roughly the same.
+  \item Categorical features enter the encoder through learned embeddings
+    instead of one-hot vectors. They are corrupted before the embedding, as
+    in the paper.
+  \item There is no early stopping: the number of epochs is fixed.
+}
+}
+
 \examples{
 scarf()
 scarf(corruption_rate = 0.4, temperature = 0.5)
+}
+\references{
+Bahri, D., Jiang, H., Tay, Y. and Metzler, D. (2022). SCARF:
+  Self-supervised contrastive learning using random feature corruption.
+  \emph{International Conference on Learning Representations}.
 }

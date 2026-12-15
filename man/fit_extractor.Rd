@@ -8,8 +8,8 @@ fit_extractor(
   dataframe_train,
   method = scarf(),
   exclude_columns = NULL,
-  epochs = 150,
-  batch_size = 256,
+  epochs = NULL,
+  batch_size = NULL,
   validation = 0,
   preprocess = TRUE,
   seed = NULL,
@@ -23,9 +23,9 @@ fit_extractor(
 
 \item{exclude_columns}{A \code{character} vector of columns that the model must ignore (i.e. target or ID columns). They must be columns of \code{dataframe_train}. Default: \code{NULL}.}
 
-\item{epochs}{Number of training epochs. Default: \code{150}.}
+\item{epochs}{Number of training epochs. \code{NULL} (default) uses the default of the method: 128 for SCARF and Binning, 10 for VIME and 20 for SubTab.}
 
-\item{batch_size}{Number of rows per batch. Default: \code{256}.}
+\item{batch_size}{Number of rows per batch. \code{NULL} (default) uses the default of the method: 128 for SCARF and VIME, 256 for SubTab and, for Binning, a size that grows with the number of rows.}
 
 \item{validation}{Proportion of the rows, in [0, 1), held out to compute the validation loss. \code{0} uses every row for training. Default: \code{0}.}
 

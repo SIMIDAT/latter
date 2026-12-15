@@ -328,7 +328,7 @@ binning_decoder <- torch::nn_module(
   name = "binning_decoder",
 
 
-  initialize = function(in_dim, n_bins, T, n_layers = 4, head = "linear", mask_invalid = TRUE) {
+  initialize = function(in_dim, n_bins, T, n_layers = 4, head = "conv1x1", mask_invalid = TRUE) {
 
     self$n_columns <- length(n_bins)
     self$n_classes <- T
@@ -452,13 +452,16 @@ binning_wrapper <- torch::nn_module(
 #'
 #' @param num_cont Number of numerical features.
 #' @param cat_dims Number of dimensions per categorical column.
+#' @param hidden_dim Width of every layer. \code{NULL} uses the width of the
+#'   input (numerical columns plus the size of the embeddings).
+#' @param num_hidden Number of layers.
 #'
 #' @returns A 'torch::nn_module' representing the encoder.
 #' @noRd
 vime_encoder <- torch::nn_module(
   name = "vime_basic_encoder",
 
-  initialize = function(num_cont, cat_dims) {
+  initialize = function(num_cont, cat_dims, hidden_dim = NULL, num_hidden = 1) {
     self$num_cont <- num_cont
     self$cat_dims <- cat_dims
 
@@ -485,13 +488,23 @@ vime_encoder <- torch::nn_module(
       total_in_dim <- num_cont
     }
 
-    self$output_dim <- total_in_dim
+    if (is.null(hidden_dim)) {
+      hidden_dim <- total_in_dim
+    }
+
+    self$output_dim <- hidden_dim
 
 
-    self$encoder <- torch::nn_sequential(
-      torch::nn_linear(total_in_dim, total_in_dim),
-      torch::nn_relu(inplace=TRUE)
-    )
+    # num_hidden blocks of Linear + ReLU
+    layers <- list()
+    in_dim <- total_in_dim
+    for (i in seq_len(num_hidden)) {
+      layers[[2 * i - 1]] <- torch::nn_linear(in_dim, hidden_dim)
+      layers[[2 * i]] <- torch::nn_relu(inplace = TRUE)
+      in_dim <- hidden_dim
+    }
+
+    self$encoder <- do.call(torch::nn_sequential, layers)
 
 
   },
@@ -645,16 +658,19 @@ vime_feature_estimator <- torch::nn_module(
 #'
 #' @param num_cont Number of continual (or numerical) columns in the dataset.
 #' @param cat_dims Dimensions of categorical columns.
+#' @param hidden_dim Width of every layer. \code{NULL} uses the width of the
+#'   input (numerical columns plus the size of the embeddings).
+#' @param num_hidden Number of layers.
 #'
 #' @returns A 'torch::nn_module' representing the whole VIME method.
 #' @noRd
 vime_wrapper <- torch::nn_module(
 
 
-  initialize = function(num_cont, cat_dims) {
+  initialize = function(num_cont, cat_dims, hidden_dim = NULL, num_hidden = 1) {
 
     # Encoder
-    self$vime_encoder <- vime_encoder(num_cont, cat_dims)
+    self$vime_encoder <- vime_encoder(num_cont, cat_dims, hidden_dim = hidden_dim, num_hidden = num_hidden)
     output_dimension <- self$vime_encoder$output_dim
 
     # Prediction heads
@@ -753,8 +769,8 @@ scarf_encoder <- torch::nn_module(
         index_layer <- index_layer + 1
 
         # Batch norm layer
-        layers[[index_layer]] <- torch::nn_batch_norm1d(hidden_dim)
-        index_layer <- index_layer + 1
+        #layers[[index_layer]] <- torch::nn_batch_norm1d(hidden_dim)
+        #index_layer <- index_layer + 1
 
         # RELU
         layers[[index_layer]] <- torch::nn_relu(inplace=TRUE)
@@ -847,8 +863,8 @@ scarf_projection_head <- torch::nn_module(
         index_layer <- index_layer + 1
 
         # Batch norm layer
-        layers[[index_layer]] <- torch::nn_batch_norm1d(hidden_dim)
-        index_layer <- index_layer + 1
+        #layers[[index_layer]] <- torch::nn_batch_norm1d(hidden_dim)
+        #index_layer <- index_layer + 1
 
         # RELU
         layers[[index_layer]] <- torch::nn_relu(inplace=TRUE)

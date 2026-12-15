@@ -40,13 +40,36 @@ new_latter_method <- function(name, label, params) {
 #' @param corruption_rate Fraction of the features of each row that are
 #'   replaced by values drawn from their empirical marginal distribution.
 #'   Default: \code{0.6}.
-#' @param temperature Temperature of the NT-Xent contrastive loss. Default: \code{1}.
+#' @param temperature Temperature of the contrastive loss. Default: \code{1}.
 #' @param encoder_hidden_dim,encoder_layers Width and number of layers of the
 #'   encoder. Default: \code{256} and \code{4}.
 #' @param head_hidden_dim,head_layers Width and number of layers of the
 #'   pretraining (projection) head. Default: \code{256} and \code{2}.
 #' @param dropout Dropout probability in the encoder and head. Default: \code{0}.
 #' @param learning_rate Learning rate of Adam. Default: \code{0.001}.
+#'
+#'
+#' @details
+#' The encoder \eqn{f} and the pretraining head \eqn{g} are ReLU networks
+#' (linear layers, ReLU and optional dropout). The loss is the InfoNCE of
+#' Algorithm 1 in Bahri et al. (2022)
+#'
+#' @section Differences from the original:
+#' \itemize{
+#'   \item The corrupted values are taken from a random row of the same batch,
+#'     not from the whole training set. Each feature is corrupted
+#'     independently with probability \code{corruption_rate}, instead of
+#'     corrupting exactly \eqn{\lfloor c M \rfloor} features per row. The
+#'     paper reports that this variant performs roughly the same.
+#'   \item Categorical features enter the encoder through learned embeddings
+#'     instead of one-hot vectors. They are corrupted before the embedding, as
+#'     in the paper.
+#'   \item There is no early stopping: the number of epochs is fixed.
+#' }
+#'
+#' @references Bahri, D., Jiang, H., Tay, Y. and Metzler, D. (2022). SCARF:
+#'   Self-supervised contrastive learning using random feature corruption.
+#'   \emph{International Conference on Learning Representations}.
 #'
 #' @returns An object of class \code{latter_scarf}.
 #'
@@ -96,7 +119,38 @@ scarf <- function(corruption_rate = 0.6,
 #'   feature. Default: \code{0.3}.
 #' @param alpha Weight of the feature reconstruction loss relative to the mask
 #'   estimation loss. Default: \code{2}.
+#' @param hidden_dim Width of the layers of the encoder, which is also the size
+#'   of the representation. \code{NULL} (default) uses the width of the input of
+#'   the encoder: the number of numerical columns plus the size of the
+#'   embeddings of the categorical ones.
+#' @param layers Number of layers of the encoder (each one is a linear layer
+#'   followed by ReLU). Default: \code{1}.
 #' @param learning_rate Learning rate. Default: \code{0.001}
+#'
+#' @details
+#' The encoder is trained to estimate the mask of corrupted features and to
+#' reconstruct the original values. The defaults of \code{corruption_rate},
+#' \code{alpha}, the encoder and the optimizer (RMSprop) are those of the
+#' official code.
+#'
+#'
+#'
+#' @section Differences from the original:
+#'
+#' \itemize{
+#'   \item The corruption is drawn again for every batch, with values taken from
+#'     a random row of the same batch. The official code corrupts the whole
+#'     training set once, before training.
+#'   \item Categorical features enter the encoder through learned embeddings.
+#'   \item The numerical features are not passed through a sigmoid in the
+#'     reconstruction, because latter standardizes them instead of scaling them
+#'     to [0, 1].
+#' }
+#'
+#' @references Yoon, J., Zhang, Y., Jordon, J. and van der Schaar, M. (2020).
+#'   VIME: Extending the success of self- and semi-supervised learning to
+#'   tabular domain. \emph{Advances in Neural Information Processing Systems},
+#'   33.
 #'
 #' @returns An object of class \code{latter_vime}.
 #'
@@ -107,15 +161,20 @@ scarf <- function(corruption_rate = 0.6,
 #' @export
 vime <- function(corruption_rate = 0.3,
                  alpha = 2,
+                 hidden_dim = NULL,
+                 layers = 1,
                  learning_rate = 1e-3) {
 
   check_number(corruption_rate, "corruption_rate", min = 0, max = 1)
   check_number(alpha, "alpha", min = 0)
   check_number(learning_rate, "learning_rate", min = 0, min_inclusive = FALSE)
+  check_count(layers, "layers")
 
   new_latter_method("vime", "VIME", list(
     corruption_rate = corruption_rate,
     alpha = alpha,
+    hidden_dim = if (is.null(hidden_dim)) NULL else check_count(hidden_dim, "hidden_dim"),
+    layers = layers,
     learning_rate = learning_rate
   ))
 }
@@ -140,6 +199,30 @@ vime <- function(corruption_rate = 0.3,
 #' @param encoder_layers Number of layers of the encoder. Default: \code{2}.
 #' @param decoder_layers Number of layers of the decoder. Default: \code{2}.
 #' @param learning_rate Learning rate. Default: \code{1e-4}.
+#'
+#'
+#' @details
+#' The encoder is trained to predict, for every feature, the quantile bin of
+#' its value (BinXent).
+#'
+#'
+#' @section Differences from the original:
+#' \itemize{
+#'   \item Every feature gets \code{n_bins} bins of equal frequency. The
+#'     official code builds one bin fewer, whose last bin holds twice the rows.
+#'   \item Categorical features are recognized by their type (\code{factor} or
+#'     \code{character}) and enter the encoder through learned embeddings. The
+#'     paper treats as categorical the columns with fewer than 20 distinct
+#'     values and passes their codes to the network as numbers.
+#'   \item Only BinXent is available. The official default, BinRecon, is not
+#'     implemented yet.
+#'   \item The encoder has no dropout and the weight decay also applies to the
+#'     biases.
+#' }
+#'
+#' @references Lee, K.-Y., Kim, Y., Lee, S. and Kim, S. (2024). Binning as a
+#'   pretext task: Improving self-supervised learning in tabular domains.
+#'   \emph{International Conference on Machine Learning}.
 #'
 #' @returns An object of class \code{latter_binning}.
 #'
@@ -200,13 +283,32 @@ binning <- function(n_bins = 10,
 #' @param noise_level Standard deviation of the Gaussian noise. Default: \code{0.1}.
 #' @param noise_on_binary If \code{FALSE} (latter's default), binary columns
 #'   (i.e. one-hot dummies) never receive noise. The official code corrupts
-#'   every column (\code{TRUE}). Default: \code{FALSE}.
+#'   every column (\code{TRUE}). Default: \code{TRUE}.
 #' @param hidden_dims Widths of the encoder layers. Official: \code{c(784, 784)}
 #'   for MNIST; latter uses \code{c(256, 256)}.
 #' @param shallow If \code{TRUE}, the encoder has a single hidden layer, as in
 #'   the official default. Default: \code{TRUE}.
 #' @param dropout Dropout probability. Default: \code{0}.
-#' @param learning_rate Learning rate of Adam. Default: \code{0.001}.
+#' @param learning_rate Learning rate of Adamw. Default: \code{0.001}.
+#'
+#' @details
+#' The columns are split into \code{n_views} overlapping subsets. A shared
+#' encoder reconstructs the whole row from each subset; the contrastive and
+#' distance losses compare the projections of the subsets. The representation
+#' of a row is the mean of the representations of its subsets. The defaults of the views, the
+#' noise and the losses are those of the official configuration for MNIST
+#'
+#' @section Differences from the original:
+#' \itemize{
+#'   \item The noise is only added during training. The official code also adds
+#'     it when it extracts the representations for evaluation.
+#'   \item The default \code{masking_ratio} is that of \code{mnist.yaml}
+#'     (0.3); Table A1 reports 0.15 for MNIST and 0.2 for the tabular datasets.
+#' }
+#'
+#' @references Ucar, T., Hajiramezanali, E. and Edwards, L. (2021). SubTab:
+#'   Subsetting features of tabular data for self-supervised representation
+#'   learning. \emph{Advances in Neural Information Processing Systems}, 34.
 #'
 #' @returns An object of class \code{latter_subtab}.
 #'
@@ -224,7 +326,7 @@ subtab <- function(n_views = 4,
                    noise_type = c("swap_noise", "gaussian_noise", "zero_out", "none"),
                    masking_ratio = 0.3,
                    noise_level = 0.1,
-                   noise_on_binary = FALSE,
+                   noise_on_binary = TRUE,
                    hidden_dims = c(256, 256),
                    shallow = TRUE,
                    dropout = 0,
@@ -275,7 +377,7 @@ subtab <- function(n_views = 4,
 print.latter_method <- function(x, ...) {
   cat("<latter method: ", x$label, ">\n", sep = "")
 
-  values <- vapply(x$params, function(v) paste(format(v), collapse = ", "), character(1))
+  values <- vapply(x$params, function(v) if (is.null(v)) "NULL" else paste(format(v), collapse = ", "), character(1))
   width <- max(nchar(names(values)))
 
   for (i in seq_along(values)) {

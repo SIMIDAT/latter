@@ -222,6 +222,61 @@ encode_categorical_data = function(data, metadata = NULL) {
 }
 
 
+
+
+
+#' Default epochs and batch size of a method
+#'
+#' Used by \code{fit_extractor()} when \code{epochs} or \code{batch_size} are
+#' \code{NULL}. Sources:
+#' \itemize{
+#'   \item SCARF: batch size 128 (Bahri et al., 2022, Section 4). The paper
+#'     trains up to 1000 epochs with early stopping; latter uses 128 epochs.
+#'   \item VIME: 10 epochs and batch size 128 (official code, main_vime.py).
+#'   \item Binning: batch size by number of rows (Lee et al., 2024, Appendix A;
+#'     get_batch_size() in libs/utils.py). The paper trains 1000 epochs; latter
+#'     uses 128.
+#'   \item SubTab: 20 epochs and batch size 256 (Ucar et al., 2021, Table A1,
+#'     Adult Income).
+#' }
+#'
+#' @param method A \code{latter_method} object.
+#' @param n_rows Number of rows of the training data.
+#'
+#' @returns A list with \code{epochs} and \code{batch_size}.
+#' @noRd
+method_training_defaults <- function(method, n_rows) {
+  switch(
+    method$name,
+    scarf = list(epochs = 128L, batch_size = 128L),
+    vime = list(epochs = 10L, batch_size = 128L),
+    binning = list(epochs = 128L, batch_size = binning_batch_size(n_rows)),
+    subtab = list(epochs = 20L, batch_size = 256L),
+    stop("Unknown method '", method$name, "'.", call. = FALSE)
+  )
+}
+
+
+#' Batch size of Binning as a function of the number of rows
+#'
+#' Same thresholds as get_batch_size() in the official code (libs/utils.py).
+#'
+#' @param n Number of rows.
+#' @returns An integer.
+#' @noRd
+binning_batch_size <- function(n) {
+  if (n > 50000) return(1024L)
+  if (n > 10000) return(512L)
+  if (n > 5000) return(256L)
+  if (n > 1000) return(128L)
+  64L
+}
+
+
+
+
+
+
 # GPU or CPU
 
 # Device (CPU or GPU)

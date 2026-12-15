@@ -44,7 +44,32 @@ An object of class \code{latter_binning}.
 \description{
 Hyperparameters of "Binning as a pretext task" (Lee et al., 2024).
 }
+\details{
+The encoder is trained to predict, for every feature, the quantile bin of
+its value (BinXent).
+}
+\section{Differences from the original}{
+
+\itemize{
+  \item Every feature gets \code{n_bins} bins of equal frequency. The
+    official code builds one bin fewer, whose last bin holds twice the rows.
+  \item Categorical features are recognized by their type (\code{factor} or
+    \code{character}) and enter the encoder through learned embeddings. The
+    paper treats as categorical the columns with fewer than 20 distinct
+    values and passes their codes to the network as numbers.
+  \item Only BinXent is available. The official default, BinRecon, is not
+    implemented yet.
+  \item The encoder has no dropout and the weight decay also applies to the
+    biases.
+}
+}
+
 \examples{
 binning()
 binning(n_bins = 20, corruption = TRUE)
+}
+\references{
+Lee, K.-Y., Kim, Y., Lee, S. and Kim, S. (2024). Binning as a
+  pretext task: Improving self-supervised learning in tabular domains.
+  \emph{International Conference on Machine Learning}.
 }

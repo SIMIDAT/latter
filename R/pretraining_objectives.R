@@ -100,7 +100,7 @@ ssl_fit.latter_subtab <- function(method,
         temperature = p$temperature
       ),
 
-      optimizer = torch::optim_adam
+      optimizer = torch::optim_adamw
     ) |>
     luz::set_hparams(
       num_cont = d,
@@ -110,7 +110,10 @@ ssl_fit.latter_subtab <- function(method,
       dropout = p$dropout
     ) |>
     luz::set_opt_hparams(
-      lr = p$learning_rate
+      lr = p$learning_rate,
+      betas = c(0.9, 0.999),
+      eps = 1e-7,
+      weight_decay = 0.01
     ) |>
     luz::fit(
       train_dl,
@@ -370,7 +373,7 @@ ssl_fit.latter_binning <- function(method,
   fitted <- binning_wrapper |>
     luz::setup(
       loss = binning_loss(),
-      optimizer = torch::optim_adam
+      optimizer = torch::optim_adamw
     ) |>
     luz::set_hparams(
       num_cont = num_cont,
@@ -380,11 +383,12 @@ ssl_fit.latter_binning <- function(method,
       n_bins = bins$n_bins,
       T = bins$T,
       decoder_num_hidden = p$decoder_layers,
-      decoder_head = "linear",
+      decoder_head = "conv1x1",
       decoder_mask_invalid = TRUE
     ) |>
     luz::set_opt_hparams(
-      lr = p$learning_rate
+      lr = p$learning_rate,
+      weight_decay = 1e-5
     ) |>
     luz::fit(
       train_dl,
@@ -393,8 +397,15 @@ ssl_fit.latter_binning <- function(method,
       accelerator = device_accelerator(device),
       callbacks = list(custom_binning_step_callback(
         want_corruption = p$corruption,
-        corruption_rate = p$corruption_rate)
-      )
+        corruption_rate = p$corruption_rate),
+
+      # Cosine annealing of the learning rate
+      # official code (CosineAnnealingLR_Warmup with warmup_epochs = 0, libs/model.py)
+      luz::luz_callback_lr_scheduler(
+        torch::lr_cosine_annealing,
+        T_max = epochs * length(train_dl),
+        call_on = "on_train_batch_end")
+      ),
     )
 
 
@@ -573,14 +584,18 @@ ssl_fit.latter_vime = function(method,
   fitted <- vime_wrapper |>
     luz::setup(
       loss = vime_loss(alpha = p$alpha, num_cont = num_cont, cat_dims = cat_dims),
-      optimizer = torch::optim_adam  # Check
+      optimizer = torch::optim_rmsprop
     ) |>
     luz::set_hparams(
       num_cont = num_cont,
-      cat_dims = cat_dims
+      cat_dims = cat_dims,
+      hidden_dim = p$hidden_dim,
+      num_hidden = p$layers
     ) |>
     luz::set_opt_hparams(
-      lr = p$learning_rate
+      lr = p$learning_rate,
+      alpha = 0.9,
+      eps = 1e-7
     ) |>
     luz::fit(
       train_dl,
@@ -595,7 +610,9 @@ ssl_fit.latter_vime = function(method,
 
   hparams <- list(
     num_cont = num_cont,
-    cat_dims = cat_dims
+    cat_dims = cat_dims,
+    hidden_dim = p$hidden_dim,
+    num_hidden = p$layers
   )
 
   extractor <- new_latter_extractor(
@@ -620,7 +637,11 @@ ssl_fit.latter_vime = function(method,
 }
 
 
-
+# Mask label of VIME
+# A cell counts as corrupted only if its value changed, as in the official code
+vime_mask_label <- function(x, x_corrupted) {
+  (x_corrupted != x)$to(dtype = torch::torch_float())
+}
 
 
 custom_vime_step_callback <- luz::luz_callback(
@@ -642,10 +663,11 @@ custom_vime_step_callback <- luz::luz_callback(
     corrupted_batch <- corrupt_batch(x, self$corruption_rate)  # utils.R
 
     x_corrupted <- corrupted_batch$x_corrupted
-    mask <- corrupted_batch$mask
 
     # Binary mask to float (0.0 , 1.0)
-    mask_target <- mask$to(dtype = torch::torch_float())
+    # Mask label. A cell counts as corrupted only if its value changed, as in the official code
+    # A cell drawn for corruption that received its own value is indistinguishable from a clean one.
+    mask_target <- vime_mask_label(x, x_corrupted)
 
     ctx$input <- x_corrupted  # Input for the forward method
     ctx$target <- list(  # Input for the "target" variable in the loss function. Not needed during forward
@@ -670,10 +692,9 @@ custom_vime_step_callback <- luz::luz_callback(
     corrupted_batch <- corrupt_batch(x, self$corruption_rate)
 
     x_corrupted <- corrupted_batch$x_corrupted
-    mask <- corrupted_batch$mask
 
-    # Binary mask to float (0.0 , 1.0)
-    mask_target <- mask$to(dtype = torch::torch_float())
+
+    mask_target <- vime_mask_label(x, x_corrupted)
 
 
     ctx$input <- x_corrupted  # Input for the forward method
@@ -751,7 +772,7 @@ ssl_fit.latter_scarf <- function(method,
 
   fitted <- SCARF_wrapper |>
     luz::setup(
-      loss = nt_xent_loss(temperature = p$temperature),
+      loss = scarf_infonce_loss(temperature = p$temperature),
       optimizer = torch::optim_adam
     ) |>
     luz::set_hparams(

@@ -14,7 +14,7 @@ subtab(
   noise_type = c("swap_noise", "gaussian_noise", "zero_out", "none"),
   masking_ratio = 0.3,
   noise_level = 0.1,
-  noise_on_binary = FALSE,
+  noise_on_binary = TRUE,
   hidden_dims = c(256, 256),
   shallow = TRUE,
   dropout = 0,
@@ -44,7 +44,7 @@ losses to the reconstruction loss. Default: both \code{TRUE}.}
 
 \item{noise_on_binary}{If \code{FALSE} (latter's default), binary columns
 (i.e. one-hot dummies) never receive noise. The official code corrupts
-every column (\code{TRUE}). Default: \code{FALSE}.}
+every column (\code{TRUE}). Default: \code{TRUE}.}
 
 \item{hidden_dims}{Widths of the encoder layers. Official: \code{c(784, 784)}
 for MNIST; latter uses \code{c(256, 256)}.}
@@ -54,7 +54,7 @@ the official default. Default: \code{TRUE}.}
 
 \item{dropout}{Dropout probability. Default: \code{0}.}
 
-\item{learning_rate}{Learning rate of Adam. Default: \code{0.001}.}
+\item{learning_rate}{Learning rate of Adamw. Default: \code{0.001}.}
 }
 \value{
 An object of class \code{latter_subtab}.
@@ -63,7 +63,29 @@ An object of class \code{latter_subtab}.
 Hyperparameters of SubTab (Ucar et al., 2021). SubTab only works with
 numerical columns: categorical variables must be one-hot encoded first.
 }
+\details{
+The columns are split into \code{n_views} overlapping subsets. A shared
+encoder reconstructs the whole row from each subset; the contrastive and
+distance losses compare the projections of the subsets. The representation
+of a row is the mean of the representations of its subsets. The defaults of the views, the
+noise and the losses are those of the official configuration for MNIST
+}
+\section{Differences from the original}{
+
+\itemize{
+  \item The noise is only added during training. The official code also adds
+    it when it extracts the representations for evaluation.
+  \item The default \code{masking_ratio} is that of \code{mnist.yaml}
+    (0.3); Table A1 reports 0.15 for MNIST and 0.2 for the tabular datasets.
+}
+}
+
 \examples{
 subtab()
 subtab(n_views = 3, overlap = 0.5, noise_type = "gaussian_noise")
+}
+\references{
+Ucar, T., Hajiramezanali, E. and Edwards, L. (2021). SubTab:
+  Subsetting features of tabular data for self-supervised representation
+  learning. \emph{Advances in Neural Information Processing Systems}, 34.
 }

@@ -21,10 +21,10 @@ Authors@R: c(
   )
 Description: Self-supervised learning for tabular data with 'torch' and 'luz'. 
   Trains an encoder on unlabeled data with one of four methods: SCARF 
-  (Bahri et al., 2022) <arXiv:2106.15147v2>, VIME (Yoon et al., 2020), Binning
-  (Lee et al., 2024) <arXiv:2405.07414v2> and SubTab (Uçar et al., 2021) 
-  <arXiv:2110.04361v2> using 'fit_extractor()'. Applies it to new data with
-  'predict()' to obtain latent representations. The step 'step_extract_latent()'
+  (Bahri et al., 2022) <arXiv:2106.15147>, VIME (Yoon et al., 2020), Binning
+  (Lee et al., 2024) <arXiv:2405.07414> and SubTab (Uçar et al., 2021) 
+  <arXiv:2110.04361> using fit_extractor(). Applies it to new data with
+  predict() to obtain latent representations. The step step_extract_latent()
   does the same inside a 'recipes' preprocessing pipeline, so the 
   representations can be used with any 'tidymodels' model.
 License: GPL (>= 3)
@@ -42,7 +42,7 @@ Imports:
     tibble,
     generics,
     withr
-Config/roxygen2/version: 8.0.0
+Config/roxygen2/version: 8.1.2
 Suggests: 
     knitr,
     nnet,

@@ -61,9 +61,6 @@ extractor <- fit_extractor(
   epochs = 20,
   seed = 1
 )
-#> Registered S3 method overwritten by 'butcher':
-#>   method                 from    
-#>   as.character.dev_topic generics
 extractor
 #> <latter_extractor> SCARF
 #>   Input columns:     6 (island, bill_length_mm, bill_depth_mm, flipper_length_mm, body_mass_g, ... (1 more))

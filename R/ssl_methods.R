@@ -281,7 +281,7 @@ binning <- function(n_bins = 10,
 #'   \code{"zero_out"}, or \code{"none"} to add no noise. Default: \code{"swap_noise"}.
 #' @param masking_ratio Probability of adding noise to each value. Default: \code{0.3}.
 #' @param noise_level Standard deviation of the Gaussian noise. Default: \code{0.1}.
-#' @param noise_on_binary If \code{FALSE} (latter's default), binary columns
+#' @param noise_on_binary If \code{FALSE}, binary columns
 #'   (i.e. one-hot dummies) never receive noise. The official code corrupts
 #'   every column (\code{TRUE}). Default: \code{TRUE}.
 #' @param hidden_dims Widths of the encoder layers. Official: \code{c(784, 784)}

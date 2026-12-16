@@ -6,7 +6,15 @@
 \alias{latter-package}
 \title{latter: Self-Supervised Representation Learning for Tabular Data}
 \description{
-Self-supervised learning for tabular data with 'torch' and 'luz'. Trains an encoder on unlabeled data with one of four methods: SCARF (Bahri et al., 2022) \href{https://arxiv.org/abs/2106.15147v2}{arXiv:2106.15147v2}, VIME (Yoon et al., 2020), Binning (Lee et al., 2024) \href{https://arxiv.org/abs/2405.07414v2}{arXiv:2405.07414v2} and SubTab (Uçar et al., 2021) \href{https://arxiv.org/abs/2110.04361v2}{arXiv:2110.04361v2} using 'fit_extractor()'. Applies it to new data with 'predict()' to obtain latent representations. The step 'step_extract_latent()' does the same inside a 'recipes' preprocessing pipeline, so the representations can be used with any 'tidymodels' model.
+Self-supervised learning for tabular data with 'torch' and 'luz'. Trains an encoder on unlabeled data with one of four methods: SCARF (Bahri et al., 2022) \href{https://arxiv.org/abs/2106.15147}{arXiv:2106.15147}, VIME (Yoon et al., 2020), Binning (Lee et al., 2024) \href{https://arxiv.org/abs/2405.07414}{arXiv:2405.07414} and SubTab (Uçar et al., 2021) \href{https://arxiv.org/abs/2110.04361}{arXiv:2110.04361} using fit_extractor(). Applies it to new data with predict() to obtain latent representations. The step step_extract_latent() does the same inside a 'recipes' preprocessing pipeline, so the representations can be used with any 'tidymodels' model.
+}
+\seealso{
+Useful links:
+\itemize{
+  \item \url{https://github.com/SIMIDAT/latter}
+  \item Report bugs at \url{https://github.com/SIMIDAT/latter/issues}
+}
+
 }
 \author{
 \strong{Maintainer}: David de la Rosa \email{drrosa@ujaen.es}

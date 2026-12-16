@@ -9,3 +9,10 @@
 * Local: Linux Mint 22.1 (Ubuntu 24.04 base), R 4.6.2
 * win-builder: R-devel
 * R-hub (linux, macos-arm64, windows)
+
+## Notes for the reviewers
+latter depends on 'torch', which needs LibTorch. When LibTorch is not installed,
+tests are skipped. Examples run only inside if (torch::torch_is_installed()) 
+and the vignette is not evaluated. All tests, examples and the vignette were run
+locally with LibTorch on CPU and GPU.
+

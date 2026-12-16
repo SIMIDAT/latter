@@ -55,7 +55,7 @@ torch::install_torch()
 Train an extractor on the numerical and categorical columns of a data frame,
 excluding the target, and get the latent representation of new rows:
 
-```{r example}
+```{r example, message = FALSE}
 library(latter)
 
 penguins <- na.omit(palmerpenguins::penguins)

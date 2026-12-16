@@ -42,7 +42,7 @@ losses to the reconstruction loss. Default: both \code{TRUE}.}
 
 \item{noise_level}{Standard deviation of the Gaussian noise. Default: \code{0.1}.}
 
-\item{noise_on_binary}{If \code{FALSE} (latter's default), binary columns
+\item{noise_on_binary}{If \code{FALSE}, binary columns
 (i.e. one-hot dummies) never receive noise. The official code corrupts
 every column (\code{TRUE}). Default: \code{TRUE}.}
 

@@ -21,8 +21,10 @@ export(step_extract_latent)
 export(subtab)
 export(vime)
 importFrom(generics,tidy)
-importFrom(recipes,bake)
-importFrom(recipes,prep)
-importFrom(recipes,print_step)
-importFrom(recipes,required_pkgs)
+importFrom(recipes,
+  bake,
+  prep,
+  print_step,
+  required_pkgs
+)
 importFrom(stats,predict)

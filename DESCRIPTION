@@ -1,7 +1,7 @@
 Package: latter
 Type: Package
 Title: Self-Supervised Representation Learning for Tabular Data
-Version: 0.1.0
+Version: 0.1.1
 Authors@R: c(
     person(
       "David", "de la Rosa",
@@ -21,9 +21,9 @@ Authors@R: c(
   )
 Description: Self-supervised learning for tabular data with 'torch' and 'luz'. 
   Trains an encoder on unlabeled data with one of four methods: SCARF 
-  (Bahri et al., 2022) <arXiv:2106.15147>, VIME (Yoon et al., 2020), Binning
-  (Lee et al., 2024) <arXiv:2405.07414> and SubTab (Uçar et al., 2021) 
-  <arXiv:2110.04361> using fit_extractor(). Applies it to new data with
+  (Bahri et al., 2022) <doi:10.48550/arXiv.2106.15147>, VIME (Yoon et al., 2020) <https://proceedings.neurips.cc/paper/2020/hash/7d97667a3e056acab9aaf653807b4a03-Abstract.html>, 
+  Binning (Lee et al., 2024) <doi:10.48550/arXiv.2405.07414> and SubTab (Uçar et al., 2021) 
+  <doi:10.48550/arXiv.2110.04361> using fit_extractor(). Applies it to new data with
   predict() to obtain latent representations. The step step_extract_latent()
   does the same inside a 'recipes' preprocessing pipeline, so the 
   representations can be used with any 'tidymodels' model.

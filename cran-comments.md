@@ -16,3 +16,7 @@ tests are skipped. Examples run only inside if (torch::torch_is_installed())
 and the vignette is not evaluated. All tests, examples and the vignette were run
 locally with LibTorch on CPU and GPU.
 
+Possibly misspelled words in DESCRIPTION: Bahri, Yoon, Uçar, VIME, SubTab,
+et al. are author names, method names and "et al." in the references. They are
+spelled correctly.
+

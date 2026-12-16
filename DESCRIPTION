@@ -27,7 +27,9 @@ Description: Self-supervised learning for tabular data with 'torch' and 'luz'.
   'predict()' to obtain latent representations. The step 'step_extract_latent()'
   does the same inside a 'recipes' preprocessing pipeline, so the 
   representations can be used with any 'tidymodels' model.
-License: MIT + file LICENSE
+License: GPL (>= 3)
+URL: https://github.com/SIMIDAT/latter
+BugReports: https://github.com/SIMIDAT/latter/issues 
 Encoding: UTF-8
 Imports: 
     rlang,

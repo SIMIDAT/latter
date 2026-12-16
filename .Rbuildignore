@@ -11,3 +11,4 @@
 ^\.github$
 ^.*\.pt$
 ^latter\.zip$
+^vignettes/.*\.html$

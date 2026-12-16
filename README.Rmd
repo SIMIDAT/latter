@@ -40,7 +40,7 @@ You can install the development version of `latter` from GitHub:
 
 ```r
 # install.packages("pak")
-pak::pak("DaviddlR/latter")
+pak::pak("SIMIDAT/latter")
 ```
 
 `latter` needs LibTorch, which the `torch` package downloads the first time it

@@ -27,7 +27,7 @@ You can install the development version of `latter` from GitHub:
 
 ``` r
 # install.packages("pak")
-pak::pak("DaviddlR/latter")
+pak::pak("SIMIDAT/latter")
 ```
 
 `latter` needs LibTorch, which the `torch` package downloads the first
@@ -61,51 +61,14 @@ extractor <- fit_extractor(
   epochs = 20,
   seed = 1
 )
-#> Epoch 1/20
-#> Train metrics: Loss: 6.1522
-#> Epoch 2/20
-#> Train metrics: Loss: 6.0867
-#> Epoch 3/20
-#> Train metrics: Loss: 6.1047
-#> Epoch 4/20
-#> Train metrics: Loss: 6.0691
-#> Epoch 5/20
-#> Train metrics: Loss: 6.0366
-#> Epoch 6/20
-#> Train metrics: Loss: 6.0389
-#> Epoch 7/20
-#> Train metrics: Loss: 6.0497
-#> Epoch 8/20
-#> Train metrics: Loss: 5.9659
-#> Epoch 9/20
-#> Train metrics: Loss: 6.013
-#> Epoch 10/20
-#> Train metrics: Loss: 5.9962
-#> Epoch 11/20
-#> Train metrics: Loss: 5.9915
-#> Epoch 12/20
-#> Train metrics: Loss: 5.9592
-#> Epoch 13/20
-#> Train metrics: Loss: 5.9633
-#> Epoch 14/20
-#> Train metrics: Loss: 5.9907
-#> Epoch 15/20
-#> Train metrics: Loss: 5.9602
-#> Epoch 16/20
-#> Train metrics: Loss: 5.9514
-#> Epoch 17/20
-#> Train metrics: Loss: 5.9213
-#> Epoch 18/20
-#> Train metrics: Loss: 5.9483
-#> Epoch 19/20
-#> Train metrics: Loss: 5.9261
-#> Epoch 20/20
-#> Train metrics: Loss: 5.9328
+#> Registered S3 method overwritten by 'butcher':
+#>   method                 from    
+#>   as.character.dev_topic generics
 extractor
 #> <latter_extractor> SCARF
 #>   Input columns:     6 (island, bill_length_mm, bill_depth_mm, flipper_length_mm, body_mass_g, ... (1 more))
 #>   Latent dimension:  16
-#>   Training:          250 rows, 20 epochs, batch size 256
+#>   Training:          250 rows, 20 epochs, batch size 128
 #>   Preprocessing:     recipe
 
 latent <- predict(extractor, penguins_test)
@@ -113,9 +76,9 @@ latent[1:3, 1:4]
 #> # A tibble: 3 × 4
 #>   extracted_dim_1 extracted_dim_2 extracted_dim_3 extracted_dim_4
 #>             <dbl>           <dbl>           <dbl>           <dbl>
-#> 1           0.345        -0.469             0.291           0.205
-#> 2           0.355        -0.405             0.445           0.319
-#> 3           0.198        -0.00534           0.232           0.960
+#> 1           0.210          -0.147           0.253           0.233
+#> 2           0.215          -0.140           0.259           0.258
+#> 3           0.135          -0.228           0.106           0.282
 ```
 
 An extractor can also be trained inside a `recipes` pipeline with
